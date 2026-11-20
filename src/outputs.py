@@ -1,3 +1,5 @@
+"""Output handling module for displaying or saving parsed results."""
+
 import csv
 import datetime as dt
 import logging
@@ -13,10 +15,7 @@ def control_output(
     results: Sequence[Sequence[str]],
     cli_args: Namespace,
 ):
-    """
-    Determines the method of output by command line argument and outputs
-    the data for printing.
-    """
+    """Route parsed results to the selected output format."""
     output: str = cli_args.output
     if output == 'pretty':
         pretty_output(results)
@@ -27,9 +26,9 @@ def control_output(
 
 
 def default_output(results: Sequence[Sequence[str]]):
-    """Outputs data using normal printing."""
+    """Output data using standard printing."""
     for row in results:
-        print(*row)
+        print(*row)  # noqa: T201
 
 
 def pretty_output(results: Sequence) -> None:
@@ -41,10 +40,11 @@ def pretty_output(results: Sequence) -> None:
         field_names=results[0],
         rows=results[1:],
     )
-    print(table)
+    print(table)  # noqa: T201
 
 
 def file_output(results: Sequence, cli_args: Namespace):
+    """Save parsed results to a CSV file."""
     results_dir: Path = BASE_DIR / 'results'
     results_dir.mkdir(exist_ok=True)
     parser_mode: str = cli_args.mode

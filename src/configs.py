@@ -9,7 +9,7 @@ from constants import BASE_DIR, DT_FORMAT, LOG_FORMAT
 
 
 def configure_argument_parser(available_modes) -> ArgumentParser:
-    """Configures the command line parser."""
+    """Configure the command line parser."""
     parser = ArgumentParser(description='Парсер документации Python')
     parser.add_argument(
         'mode',
@@ -32,7 +32,7 @@ def configure_argument_parser(available_modes) -> ArgumentParser:
 
 
 def configure_logging() -> None:
-    """Configures logging for the project."""
+    """Configure logging for the project."""
     log_dir: Path = BASE_DIR / 'logs'
     log_dir.mkdir(exist_ok=True)
     log_file = log_dir / 'parser.log'

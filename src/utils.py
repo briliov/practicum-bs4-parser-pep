@@ -13,20 +13,20 @@ from exceptions import ParserFindTagException
 
 
 def get_response(session: CachedSession, url: str) -> Response | None:
-    """Returns response from CachedSession."""
+    """Return response from CachedSession."""
     try:
         response: Response = session.get(url)
         response.encoding = 'utf-8'
         return response
     except RequestException:
         logging.exception(
-            f'Возникла ошибка при загрузке страницы {url}',
+            f'An error occurred while loading the page {url}',
             stack_info=True,
         )
 
 
 def find_tag(soup: BeautifulSoup | Tag, tag: str, attrs=None) -> Tag:
-    """Returns Tag from BeautifulSoup | Tag."""
+    """Return Tag from BeautifulSoup | Tag."""
     searched_tag: Tag | None = soup.find(tag, attrs=(attrs or {}))
     if searched_tag is None:
         error_msg = f'Не найден тег {tag} {attrs}'
@@ -36,10 +36,10 @@ def find_tag(soup: BeautifulSoup | Tag, tag: str, attrs=None) -> Tag:
 
 
 def find_next_sibling(tag: Tag, sibling_tag: str, attrs=None) -> Tag:
-    """Returns next sibling Tag from Tag."""
+    """Return next sibling Tag from Tag."""
     searched_tag: Tag | None = tag.find_next_sibling()
     if searched_tag is None:
-        error_msg = f'Не найден соседний тег {sibling_tag} {attrs}'
+        error_msg = f'Next sibling tag {sibling_tag} {attrs} not found'
         logging.error(error_msg, stack_info=True)
         raise ParserFindTagException(error_msg)
     return searched_tag
@@ -51,7 +51,7 @@ def create_pretty_table(
     title: str | None = None,
     align: str = 'l',
 ) -> PrettyTable:
-    """Creates and configures a PrettyTable object."""
+    """Create and configure a PrettyTable object."""
     table = PrettyTable()
     table.field_names = field_names
     if title:

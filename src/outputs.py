@@ -1,6 +1,8 @@
 import csv
 import datetime as dt
 import logging
+from argparse import Namespace
+from collections.abc import Sequence
 from pathlib import Path
 
 from prettytable import PrettyTable
@@ -8,8 +10,15 @@ from prettytable import PrettyTable
 from constants import BASE_DIR, DATETIME_FORMAT
 
 
-def control_output(results, cli_args):
-    output = cli_args.output
+def control_output(
+    results: Sequence[Sequence[str]],
+    cli_args: Namespace,
+):
+    """
+    Determines the method of output by command line argument and outputs
+    the data for printing.
+    """
+    output: str = cli_args.output
     if output == 'pretty':
         pretty_output(results)
     elif output == 'file':
@@ -18,20 +27,18 @@ def control_output(results, cli_args):
         default_output(results)
 
 
-def default_output(results):
+def default_output(results: Sequence[Sequence[str]]):
+    """Outputs data using normal printing."""
     for row in results:
         print(*row)
 
 
-def pretty_output(results):
-    table = PrettyTable()
-    table.field_names = results[0]
-    table.align = 'l'
-    table.add_rows(results[1:])
+def pretty_output(results: Sequence) -> None:
+    """Display a PrettyTable in the console from the results list."""
     print(table)
 
 
-def file_output(results, cli_args):
+def file_output(results: Sequence, cli_args: Namespace):
     results_dir: Path = BASE_DIR / 'results'
     results_dir.mkdir(exist_ok=True)
     parser_mode: str = cli_args.mode

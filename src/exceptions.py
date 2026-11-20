@@ -1,2 +1,5 @@
+"""Exceptions for the project."""
+
+
 class ParserFindTagException(Exception):
-    """Вызывается, когда парсер не может найти тег."""
+    """Called when the parser cannot find a tag."""

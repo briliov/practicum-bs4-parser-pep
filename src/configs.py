@@ -1,16 +1,16 @@
-import argparse
+"""Project settings configurator's."""
+
 import logging
+from argparse import ArgumentParser
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from constants import BASE_DIR
-
-LOG_FORMAT = '"%(asctime)s - [%(levelname)s] - %(message)s"'
-DT_FORMAT = '%d.%m.%Y %H:%M:%S'
+from constants import BASE_DIR, DT_FORMAT, LOG_FORMAT
 
 
-def configure_argument_parser(available_modes):
-    parser = argparse.ArgumentParser(description='Парсер документации Python')
+def configure_argument_parser(available_modes) -> ArgumentParser:
+    """Configures the command line parser."""
+    parser = ArgumentParser(description='Парсер документации Python')
     parser.add_argument(
         'mode',
         choices=available_modes,
@@ -31,11 +31,12 @@ def configure_argument_parser(available_modes):
     return parser
 
 
-def configure_logging():
+def configure_logging() -> None:
+    """Configures logging for the project."""
     log_dir: Path = BASE_DIR / 'logs'
     log_dir.mkdir(exist_ok=True)
     log_file = log_dir / 'parser.log'
-    rotating_handler = RotatingFileHandler(
+    rotating_handler: RotatingFileHandler = RotatingFileHandler(
         log_file,
         maxBytes=10**6,
         backupCount=5,

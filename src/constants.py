@@ -1,3 +1,5 @@
+"""Contants for project."""
+
 from pathlib import Path
 
 MAIN_DOC_URL = 'https://docs.python.org/3/'

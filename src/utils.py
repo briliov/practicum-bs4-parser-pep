@@ -15,7 +15,7 @@ from exceptions import ParserFindTagException
 def get_response(session: CachedSession, url: str) -> Response | None:
     """Returns response from CachedSession."""
     try:
-        response = session.get(url)
+        response: Response = session.get(url)
         response.encoding = 'utf-8'
         return response
     except RequestException:

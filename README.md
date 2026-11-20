@@ -116,4 +116,4 @@ python src/main.py pep -c -o file
 
 ---
 
-* Author: [Egor Briliov](https://github.com)
+* Author: [Egor Briliov](https://github.com/briliov)

@@ -55,4 +55,4 @@ def file_output(results: Sequence, cli_args: Namespace):
     with open(file_path, 'w', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerows(results)
-    logging.info(f'Файл с результатами был сохранен: {file_path}')
+    logging.info(f'The results file was saved: {file_path}')

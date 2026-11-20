@@ -12,7 +12,7 @@ from requests_cache import CachedSession
 from exceptions import ParserFindTagException
 
 
-def get_response(session: CachedSession, url: str) -> Response | None:
+def get_response(session: CachedSession, url: str):
     """Return response from CachedSession."""
     try:
         response: Response = session.get(url)

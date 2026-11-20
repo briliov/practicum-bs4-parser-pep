@@ -5,9 +5,8 @@ from argparse import Namespace
 from collections.abc import Sequence
 from pathlib import Path
 
-from prettytable import PrettyTable
-
 from constants import BASE_DIR, DATETIME_FORMAT
+from utils import create_pretty_table
 
 
 def control_output(
@@ -35,6 +34,13 @@ def default_output(results: Sequence[Sequence[str]]):
 
 def pretty_output(results: Sequence) -> None:
     """Display a PrettyTable in the console from the results list."""
+    if not results:
+        raise ValueError('The results sequence cannot be empty.')
+
+    table = create_pretty_table(
+        field_names=results[0],
+        rows=results[1:],
+    )
     print(table)
 
 

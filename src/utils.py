@@ -33,3 +33,19 @@ def find_tag(soup: BeautifulSoup | Tag, tag: str, attrs=None) -> Tag:
         logging.error(error_msg, stack_info=True)
         raise ParserFindTagException(error_msg)
     return searched_tag
+
+
+def create_pretty_table(
+    field_names: Sequence[str],
+    rows: Sequence[Sequence[Any]],
+    title: str | None = None,
+    align: str = 'l',
+) -> PrettyTable:
+    """Creates and configures a PrettyTable object."""
+    table = PrettyTable()
+    table.field_names = field_names
+    if title:
+        table.title = title
+    table.align = align
+    table.add_rows(rows)
+    return table

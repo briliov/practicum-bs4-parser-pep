@@ -19,7 +19,8 @@ logger = logging.getLogger(__name__)
 def get_response(session: CachedSession, url: str):
     """Return response from CachedSession."""
     try:
-        response: Response = session.get(url)
+        response: Response = session.get(url, timeout=10)
+        response.raise_for_status()
         response.encoding = 'utf-8'
         return response
     except RequestException:

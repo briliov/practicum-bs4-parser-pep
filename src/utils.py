@@ -1,7 +1,9 @@
 """Module for project utils."""
 
-import logging
+from __future__ import annotations
+
 from collections.abc import Sequence
+import logging
 from typing import Any
 
 from bs4 import BeautifulSoup, Tag
@@ -11,6 +13,8 @@ from requests_cache import CachedSession
 
 from exceptions import ParserFindTagException
 
+logger = logging.getLogger(__name__)
+
 
 def get_response(session: CachedSession, url: str):
     """Return response from CachedSession."""
@@ -19,7 +23,7 @@ def get_response(session: CachedSession, url: str):
         response.encoding = 'utf-8'
         return response
     except RequestException:
-        logging.exception(
+        logger.exception(
             f'An error occurred while loading the page {url}',
             stack_info=True,
         )
@@ -30,7 +34,7 @@ def find_tag(soup: BeautifulSoup | Tag, tag: str, attrs=None) -> Tag:
     searched_tag: Tag | None = soup.find(tag, attrs=(attrs or {}))
     if searched_tag is None:
         error_msg = f'Не найден тег {tag} {attrs}'
-        logging.error(error_msg, stack_info=True)
+        logger.error(error_msg, stack_info=True)
         raise ParserFindTagException(error_msg)
     return searched_tag
 
@@ -40,7 +44,7 @@ def find_next_sibling(tag: Tag, sibling_tag: str, attrs=None) -> Tag:
     searched_tag: Tag | None = tag.find_next_sibling()
     if searched_tag is None:
         error_msg = f'Next sibling tag {sibling_tag} {attrs} not found'
-        logging.error(error_msg, stack_info=True)
+        logger.error(error_msg, stack_info=True)
         raise ParserFindTagException(error_msg)
     return searched_tag
 

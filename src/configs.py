@@ -1,7 +1,7 @@
 """Project settings configurator's."""
 
-import logging
 from argparse import ArgumentParser
+import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 

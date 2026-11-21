@@ -1,14 +1,16 @@
 """Output handling module for displaying or saving parsed results."""
 
+from argparse import Namespace
+from collections.abc import Sequence
 import csv
 import datetime as dt
 import logging
-from argparse import Namespace
-from collections.abc import Sequence
 from pathlib import Path
 
 from constants import BASE_DIR, DATETIME_FORMAT
 from utils import create_pretty_table
+
+logger = logging.getLogger(__name__)
 
 
 def control_output(
@@ -28,7 +30,7 @@ def control_output(
 def default_output(results: Sequence[Sequence[str]]):
     """Output data using standard printing."""
     for row in results:
-        print(*row)  # noqa: T201
+        print(*row)
 
 
 def pretty_output(results: Sequence) -> None:
@@ -40,7 +42,7 @@ def pretty_output(results: Sequence) -> None:
         field_names=results[0],
         rows=results[1:],
     )
-    print(table)  # noqa: T201
+    print(table)
 
 
 def file_output(results: Sequence, cli_args: Namespace):
@@ -55,4 +57,4 @@ def file_output(results: Sequence, cli_args: Namespace):
     with open(file_path, 'w', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerows(results)
-    logging.info(f'The results file was saved: {file_path}')
+    logger.info(f'The results file was saved: {file_path}')

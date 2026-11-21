@@ -1,17 +1,17 @@
 """Python documentation and PEP parser module."""
 
 import logging
-import re
 from pathlib import Path
+import re
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, Tag
-from requests import Response
 from requests_cache import CachedSession
 from tqdm import tqdm
 
 from configs import configure_argument_parser, configure_logging
 from constants import BASE_DIR, EXPECTED_STATUS, MAIN_DOC_URL, PEP_URL
+from exceptions import ParserFindTagException
 from outputs import control_output
 from utils import (
     create_pretty_table,
@@ -20,13 +20,15 @@ from utils import (
     get_response,
 )
 
+logger = logging.getLogger(__name__)
+
 
 def whats_new(session: CachedSession) -> list[tuple]:
     """Parse links, titles, and authors of Python What's New articles."""
     whats_new_url = urljoin(MAIN_DOC_URL, 'whatsnew/')
-    response: Response | None = get_response(session, whats_new_url)
+    response = get_response(session, whats_new_url)
     if response is None:
-        raise Exception('Could not get a response from the server')
+        raise ConnectionError('Could not get a response from the server')
     response.encoding = 'utf-8'
     soup = BeautifulSoup(response.text, features='lxml')
     main_div: Tag = find_tag(
@@ -50,15 +52,15 @@ def whats_new(session: CachedSession) -> list[tuple]:
     for section in tqdm(sections_by_python):
         version_a_tag: Tag = find_tag(section, 'a')
         if not version_a_tag.has_attr('href'):
-            raise Exception('The a tag does not contain an href attribute')
+            raise ValueError('The a tag does not contain an href attribute')
         if not isinstance(href := version_a_tag.get('href'), str):
-            raise Exception('Article link not found')
+            raise TypeError('Article link not found')
         version_link = urljoin(whats_new_url, href)
-        response: Response | None = get_response(session, version_link)
-        if response is None:
+        section_response = get_response(session, version_link)
+        if section_response is None:
             continue
-        response.encoding = 'utf-8'
-        soup = BeautifulSoup(response.text, 'lxml')
+        section_response.encoding = 'utf-8'
+        soup = BeautifulSoup(section_response.text, 'lxml')
         h1: Tag = find_tag(soup, 'h1')
         dl: Tag = find_tag(soup, 'dl')
         dl_text = dl.text.replace('\n', ' ')
@@ -70,9 +72,9 @@ def whats_new(session: CachedSession) -> list[tuple]:
 
 def latest_versions(session: CachedSession) -> list[tuple]:
     """Parse Python versions, their statuses, and documentation links."""
-    response: Response | None = get_response(session, MAIN_DOC_URL)
+    response = get_response(session, MAIN_DOC_URL)
     if response is None:
-        raise Exception('Failed to receive a response from the server')
+        raise ConnectionError('Failed to receive a response from the server')
     response.encoding = 'utf-8'
     soup = BeautifulSoup(response.text, features='lxml')
     sidebar: Tag = find_tag(
@@ -87,15 +89,15 @@ def latest_versions(session: CachedSession) -> list[tuple]:
             a_tags = ul.find_all('a')
             break
     else:
-        raise Exception('List of Python versions not found')
+        raise ParserFindTagException('List of Python versions not found')
 
     results: list[tuple] = [('Link to documentation', 'Version', 'Status')]
     pattern = r'Python (?P<version>\d\.\d+) \((?P<status>.*)\)'
     for a_tag in a_tags:
         if not a_tag.has_attr('href'):
-            raise Exception('The a tag does not contain an href attribute')
+            raise ValueError('The a tag does not contain an href attribute')
         if not isinstance(link := a_tag.get('href'), str):
-            raise Exception('Documentation link not found')
+            raise TypeError('Documentation link not found')
         text_match = re.search(pattern, a_tag.text)
         if text_match:
             version, status = text_match.groups()
@@ -113,9 +115,9 @@ def download(session: CachedSession):
     downloads_dir: Path = BASE_DIR / 'downloads'
     downloads_dir.mkdir(exist_ok=True)
 
-    response: Response | None = get_response(session, downloads_url)
+    response = get_response(session, downloads_url)
     if response is None:
-        raise Exception('Failed to receive a response from the server')
+        raise ConnectionError('Failed to receive a response from the server')
     response.encoding = 'utf-8'
 
     soup = BeautifulSoup(response.text, features='lxml')
@@ -129,27 +131,31 @@ def download(session: CachedSession):
         )
         pdf_a4_link = pdf_a4_tag.get('href', '')
         if not isinstance(pdf_a4_link, str):
-            raise Exception('Archive link not found')
+            raise TypeError('Archive link not found')
         archive_url = urljoin(downloads_url, pdf_a4_link)
         filename = archive_url.split('/')[-1]
         archive_path: Path = downloads_dir / filename
         response = session.get(archive_url)
+        if not response:
+            raise ConnectionError(
+                'Failed to receive a response from the server'
+            )
         with open(archive_path, 'wb') as file:
             file.write(response.content)
-        logging.info(
+        logger.info(
             f'The archive has been downloaded and saved: {archive_path}',
         )
 
 
 def pep(session: CachedSession):
     """Parse PEP statuses, validate them, and count totals."""
-    response: Response | None = get_response(session, PEP_URL)
+    response = get_response(session, PEP_URL)
     if not response:
-        raise Exception('Failed to receive a response from the server')
+        raise ConnectionError('Failed to receive a response from the server')
     response.encoding = 'utf-8'
 
-    total_by_status: dict[str, int] = dict()
-    unexpected_rows: list[tuple[str, str, str]] = list()
+    total_by_status: dict[str, int] = {}
+    unexpected_rows: list[tuple[str, str, str]] = []
 
     soup: BeautifulSoup = BeautifulSoup(response.text, features='lxml')
     section_index_by_category: Tag = find_tag(
@@ -173,12 +179,12 @@ def pep(session: CachedSession):
             pep_number: str = pep_td_a.text
 
             if not isinstance(short_pep_link, str):
-                raise Exception(f'No link found for PEP {pep_number}')
+                raise TypeError(f'No link found for PEP {pep_number}')
             pep_link = urljoin(PEP_URL, short_pep_link)
-            pep_response: Response | None = get_response(session, pep_link)
+            pep_response = get_response(session, pep_link)
 
             if not pep_response:
-                logging.warning(f'Failed to load page {pep_link}')
+                logger.warning(f'Failed to load page {pep_link}')
                 continue
             pep_response.encoding = 'utf-8'
             pep_soup: BeautifulSoup = BeautifulSoup(
@@ -194,7 +200,7 @@ def pep(session: CachedSession):
 
             status_text_node = dl_tag.find(string=re.compile(r'Status'))
             if not status_text_node:
-                raise Exception('No tag with status found')
+                raise ParserFindTagException('No tag with status found')
 
             status_dt = status_text_node.parent
             status_dd = find_next_sibling(status_dt, 'dd')
@@ -221,7 +227,7 @@ def pep(session: CachedSession):
             rows=unexpected_rows,
             title='Unexpected statuses',
         )
-        logging.info('Found unexpected statuses:\n%s', unexpected_table)
+        logger.info('Found unexpected statuses:\n%s', unexpected_table)
 
     total_by_status['Total'] = sum(total_by_status.values())
     results = [
@@ -242,11 +248,11 @@ MODE_TO_FUNCTION = {
 def main():
     """Run the parser, handle CLI arguments, and control output."""
     configure_logging()
-    logging.info('Parser started!')
+    logger.info('Parser started!')
 
     arg_parser = configure_argument_parser(MODE_TO_FUNCTION.keys())
     args = arg_parser.parse_args()
-    logging.info(f'Command line args: {args}')
+    logger.info(f'Command line args: {args}')
 
     session = CachedSession()
     if args.clear_cache:
@@ -258,7 +264,7 @@ def main():
     if results is not None:
         control_output(results, args)
 
-    logging.info('The parser has completed its work')
+    logger.info('The parser has completed its work')
 
 
 if __name__ == '__main__':

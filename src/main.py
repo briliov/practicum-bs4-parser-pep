@@ -13,7 +13,13 @@ from configs import configure_argument_parser, configure_logging
 from constants import BASE_DIR, EXPECTED_STATUS, MAIN_DOC_URL, PEP_URL
 from exceptions import ParserFindTagException
 from outputs import control_output
-from utils import create_pretty_table, find_next_sibling, find_tag, get_soup
+from utils import (
+    create_pretty_table,
+    find_next_sibling,
+    find_tag,
+    get_response,
+    get_soup,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +116,7 @@ def download(session: CachedSession):
         archive_url = urljoin(downloads_url, html_link)
         filename = archive_url.split('/')[-1]
         archive_path: Path = downloads_dir / filename
-        response = session.get(archive_url)
+        response = get_response(session=session, url=archive_url)
         if not response:
             raise ConnectionError(
                 'Failed to receive a response from the server'

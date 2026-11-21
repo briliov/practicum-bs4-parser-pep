@@ -42,7 +42,7 @@ def find_tag(soup: BeautifulSoup | Tag, tag: str, attrs=None) -> Tag:
 
 def find_next_sibling(tag: Tag, sibling_tag: str, attrs=None) -> Tag:
     """Return next sibling Tag from Tag."""
-    searched_tag: Tag | None = tag.find_next_sibling()
+    searched_tag: Tag | None = tag.find_next_sibling(sibling_tag, attrs=attrs)
     if searched_tag is None:
         error_msg = f'Next sibling tag {sibling_tag} {attrs} not found'
         logger.error(error_msg, stack_info=True)

@@ -54,7 +54,7 @@ def file_output(results: Sequence, cli_args: Namespace):
     now_formatted: str = now.strftime(DATETIME_FORMAT)
     file_name: str = f'{parser_mode}_{now_formatted}.csv'
     file_path: Path = results_dir / file_name
-    with open(file_path, 'w', encoding='utf-8') as f:
+    with open(file_path, 'w', encoding='utf-8', newline='') as f:
         writer = csv.writer(f)
         writer.writerows(results)
     logger.info(f'The results file was saved: {file_path}')

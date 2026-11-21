@@ -31,20 +31,13 @@ def whats_new(session: CachedSession) -> list[tuple]:
         raise ConnectionError('Could not get a response from the server')
     response.encoding = 'utf-8'
     soup = BeautifulSoup(response.text, features='lxml')
-    main_div: Tag = find_tag(
-        soup,
-        'section',
-        attrs={'id': 'what-s-new-in-python'},
+    sections_by_python = soup.select(
+        '#what-s-new-in-python div.toctree-wrapper li.toctree-l1'
     )
-    div_with_ul: Tag = find_tag(
-        main_div,
-        'div',
-        attrs={'class': 'toctree-wrapper'},
-    )
-    sections_by_python = div_with_ul.find_all(
-        'li',
-        attrs={'class': 'toctree-l1'},
-    )
+    if not sections_by_python:
+        error_msg = "Could not find Python sections on What's New page"
+        logger.error(error_msg, stack_info=True)
+        raise ParserFindTagException(error_msg)
 
     results: list[tuple] = [
         ('Ссылка на статью', 'Заголовок', 'Редактор, автор'),

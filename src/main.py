@@ -158,12 +158,12 @@ def pep(session: CachedSession):
     unexpected_rows: list[tuple[str, str, str]] = []
 
     soup: BeautifulSoup = BeautifulSoup(response.text, features='lxml')
-    section_index_by_category: Tag = find_tag(
+    section_numerical_index: Tag = find_tag(
         soup=soup,
         tag='section',
-        attrs={'id': 'index-by-category'},
+        attrs={'id': 'numerical-index'},
     )
-    tables = section_index_by_category.find_all('table')
+    tables = section_numerical_index.find_all('table')
     for table in tqdm(tables, desc='Parsing table PEP'):
         body: Tag = find_tag(table, 'tbody')
         tr_tags = body.find_all('tr')

@@ -143,7 +143,7 @@ def download(session: CachedSession):
         with open(archive_path, 'wb') as file:
             file.write(response.content)
         logger.info(
-            f'The archive has been downloaded and saved: {archive_path}',
+            'The archive has been downloaded and saved: %s', archive_path
         )
 
 
@@ -184,7 +184,9 @@ def pep(session: CachedSession):
             pep_response = get_response(session, pep_link)
 
             if not pep_response:
-                logger.warning(f'Failed to load page {pep_link}')
+                logger.warning(
+                    logger.warning('Failed to load page %s', pep_link)
+                )
                 continue
             pep_response.encoding = 'utf-8'
             pep_soup: BeautifulSoup = BeautifulSoup(
@@ -252,7 +254,7 @@ def main():
 
     arg_parser = configure_argument_parser(MODE_TO_FUNCTION.keys())
     args = arg_parser.parse_args()
-    logger.info(f'Command line args: {args}')
+    logger.info('Command line args: %s', args)
 
     session = CachedSession()
     if args.clear_cache:

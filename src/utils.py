@@ -64,3 +64,14 @@ def create_pretty_table(
     table.align = align
     table.add_rows(rows)
     return table
+
+
+def get_soup(
+    session: CachedSession, url: str, features: str = 'lxml'
+) -> BeautifulSoup:
+    """Fetch URL and return parsed BeautifulSoup object."""
+    response = get_response(session, url)
+    if response is None:
+        raise ConnectionError('Could not get a response from the server')
+    response.encoding = 'utf-8'
+    return BeautifulSoup(response.text, features=features)

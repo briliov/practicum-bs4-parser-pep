@@ -18,6 +18,7 @@ from utils import (
     find_next_sibling,
     find_tag,
     get_response,
+    get_soup,
 )
 
 logger = logging.getLogger(__name__)
@@ -26,25 +27,14 @@ logger = logging.getLogger(__name__)
 def whats_new(session: CachedSession) -> list[tuple]:
     """Parse links, titles, and authors of Python What's New articles."""
     whats_new_url = urljoin(MAIN_DOC_URL, 'whatsnew/')
-    response = get_response(session, whats_new_url)
-    if response is None:
-        raise ConnectionError('Could not get a response from the server')
-    response.encoding = 'utf-8'
-    soup = BeautifulSoup(response.text, features='lxml')
-    main_div: Tag = find_tag(
-        soup,
-        'section',
-        attrs={'id': 'what-s-new-in-python'},
+    soup: BeautifulSoup = get_soup(session=session, url=whats_new_url)
+    sections_by_python = soup.select(
+        '#what-s-new-in-python div.toctree-wrapper li.toctree-l1'
     )
-    div_with_ul: Tag = find_tag(
-        main_div,
-        'div',
-        attrs={'class': 'toctree-wrapper'},
-    )
-    sections_by_python = div_with_ul.find_all(
-        'li',
-        attrs={'class': 'toctree-l1'},
-    )
+    if not sections_by_python:
+        error_msg = "Could not find Python sections on What's New page"
+        logger.error(error_msg, stack_info=True)
+        raise ParserFindTagException(error_msg)
 
     results: list[tuple] = [
         ('Ссылка на статью', 'Заголовок', 'Редактор, автор'),
@@ -56,11 +46,11 @@ def whats_new(session: CachedSession) -> list[tuple]:
         if not isinstance(href := version_a_tag.get('href'), str):
             raise TypeError('Article link not found')
         version_link = urljoin(whats_new_url, href)
-        section_response = get_response(session, version_link)
-        if section_response is None:
+        try:
+            soup: BeautifulSoup = get_soup(session=session, url=version_link)
+        except ConnectionError:
+            logger.warning('Failed to load page %s', version_link)
             continue
-        section_response.encoding = 'utf-8'
-        soup = BeautifulSoup(section_response.text, 'lxml')
         h1: Tag = find_tag(soup, 'h1')
         dl: Tag = find_tag(soup, 'dl')
         dl_text = dl.text.replace('\n', ' ')
@@ -72,11 +62,7 @@ def whats_new(session: CachedSession) -> list[tuple]:
 
 def latest_versions(session: CachedSession) -> list[tuple]:
     """Parse Python versions, their statuses, and documentation links."""
-    response = get_response(session, MAIN_DOC_URL)
-    if response is None:
-        raise ConnectionError('Failed to receive a response from the server')
-    response.encoding = 'utf-8'
-    soup = BeautifulSoup(response.text, features='lxml')
+    soup: BeautifulSoup = get_soup(session=session, url=MAIN_DOC_URL)
     sidebar: Tag = find_tag(
         soup,
         'div',
@@ -109,18 +95,13 @@ def latest_versions(session: CachedSession) -> list[tuple]:
 
 
 def download(session: CachedSession):
-    """Download the Python documentation PDF (A4) archive."""
+    """Download Python documentation archive in HTML format."""
     downloads_url = urljoin(MAIN_DOC_URL, 'download.html')
 
     downloads_dir: Path = BASE_DIR / 'downloads'
     downloads_dir.mkdir(exist_ok=True)
 
-    response = get_response(session, downloads_url)
-    if response is None:
-        raise ConnectionError('Failed to receive a response from the server')
-    response.encoding = 'utf-8'
-
-    soup = BeautifulSoup(response.text, features='lxml')
+    soup: BeautifulSoup = get_soup(session=session, url=downloads_url)
     main_div: Tag = find_tag(soup, 'div', attrs={'role': 'main'})
     if main_div:
         table: Tag = find_tag(main_div, 'table', attrs={'class': 'docutils'})
@@ -129,13 +110,13 @@ def download(session: CachedSession):
             'a',
             {'href': re.compile(r'.+html\.zip$')},
         )
-        pdf_a4_link = pdf_a4_tag.get('href', '')
-        if not isinstance(pdf_a4_link, str):
+        html_link = pdf_a4_tag.get('href', '')
+        if not isinstance(html_link, str):
             raise TypeError('Archive link not found')
-        archive_url = urljoin(downloads_url, pdf_a4_link)
+        archive_url = urljoin(downloads_url, html_link)
         filename = archive_url.split('/')[-1]
         archive_path: Path = downloads_dir / filename
-        response = session.get(archive_url)
+        response = get_response(session=session, url=archive_url)
         if not response:
             raise ConnectionError(
                 'Failed to receive a response from the server'
@@ -143,27 +124,23 @@ def download(session: CachedSession):
         with open(archive_path, 'wb') as file:
             file.write(response.content)
         logger.info(
-            f'The archive has been downloaded and saved: {archive_path}',
+            'The archive has been downloaded and saved: %s', archive_path
         )
 
 
 def pep(session: CachedSession):
     """Parse PEP statuses, validate them, and count totals."""
-    response = get_response(session, PEP_URL)
-    if not response:
-        raise ConnectionError('Failed to receive a response from the server')
-    response.encoding = 'utf-8'
 
     total_by_status: dict[str, int] = {}
     unexpected_rows: list[tuple[str, str, str]] = []
 
-    soup: BeautifulSoup = BeautifulSoup(response.text, features='lxml')
-    section_index_by_category: Tag = find_tag(
+    soup: BeautifulSoup = get_soup(session=session, url=PEP_URL)
+    section_numerical_index: Tag = find_tag(
         soup=soup,
         tag='section',
-        attrs={'id': 'index-by-category'},
+        attrs={'id': 'numerical-index'},
     )
-    tables = section_index_by_category.find_all('table')
+    tables = section_numerical_index.find_all('table')
     for table in tqdm(tables, desc='Parsing table PEP'):
         body: Tag = find_tag(table, 'tbody')
         tr_tags = body.find_all('tr')
@@ -181,16 +158,14 @@ def pep(session: CachedSession):
             if not isinstance(short_pep_link, str):
                 raise TypeError(f'No link found for PEP {pep_number}')
             pep_link = urljoin(PEP_URL, short_pep_link)
-            pep_response = get_response(session, pep_link)
 
-            if not pep_response:
-                logger.warning(f'Failed to load page {pep_link}')
+            try:
+                pep_soup: BeautifulSoup = get_soup(
+                    session=session, url=pep_link
+                )
+            except ConnectionError:
+                logger.warning('Failed to load page %s', pep_link)
                 continue
-            pep_response.encoding = 'utf-8'
-            pep_soup: BeautifulSoup = BeautifulSoup(
-                pep_response.text,
-                features='lxml',
-            )
 
             dl_tag: Tag = find_tag(
                 soup=pep_soup,
@@ -252,7 +227,7 @@ def main():
 
     arg_parser = configure_argument_parser(MODE_TO_FUNCTION.keys())
     args = arg_parser.parse_args()
-    logger.info(f'Command line args: {args}')
+    logger.info('Command line args: %s', args)
 
     session = CachedSession()
     if args.clear_cache:

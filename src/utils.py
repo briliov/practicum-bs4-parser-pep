@@ -19,7 +19,8 @@ logger = logging.getLogger(__name__)
 def get_response(session: CachedSession, url: str):
     """Return response from CachedSession."""
     try:
-        response: Response = session.get(url)
+        response: Response = session.get(url, timeout=10)
+        response.raise_for_status()
         response.encoding = 'utf-8'
         return response
     except RequestException:
@@ -41,7 +42,7 @@ def find_tag(soup: BeautifulSoup | Tag, tag: str, attrs=None) -> Tag:
 
 def find_next_sibling(tag: Tag, sibling_tag: str, attrs=None) -> Tag:
     """Return next sibling Tag from Tag."""
-    searched_tag: Tag | None = tag.find_next_sibling()
+    searched_tag: Tag | None = tag.find_next_sibling(sibling_tag, attrs=attrs)
     if searched_tag is None:
         error_msg = f'Next sibling tag {sibling_tag} {attrs} not found'
         logger.error(error_msg, stack_info=True)
@@ -63,3 +64,14 @@ def create_pretty_table(
     table.align = align
     table.add_rows(rows)
     return table
+
+
+def get_soup(
+    session: CachedSession, url: str, features: str = 'lxml'
+) -> BeautifulSoup:
+    """Fetch URL and return parsed BeautifulSoup object."""
+    response = get_response(session, url)
+    if response is None:
+        raise ConnectionError('Could not get a response from the server')
+    response.encoding = 'utf-8'
+    return BeautifulSoup(response.text, features=features)

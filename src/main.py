@@ -109,7 +109,7 @@ def latest_versions(session: CachedSession) -> list[tuple]:
 
 
 def download(session: CachedSession):
-    """Download the Python documentation PDF (A4) archive."""
+    """Download Python documentation archive in HTML format."""
     downloads_url = urljoin(MAIN_DOC_URL, 'download.html')
 
     downloads_dir: Path = BASE_DIR / 'downloads'
@@ -129,10 +129,10 @@ def download(session: CachedSession):
             'a',
             {'href': re.compile(r'.+html\.zip$')},
         )
-        pdf_a4_link = pdf_a4_tag.get('href', '')
-        if not isinstance(pdf_a4_link, str):
+        html_link = pdf_a4_tag.get('href', '')
+        if not isinstance(html_link, str):
             raise TypeError('Archive link not found')
-        archive_url = urljoin(downloads_url, pdf_a4_link)
+        archive_url = urljoin(downloads_url, html_link)
         filename = archive_url.split('/')[-1]
         archive_path: Path = downloads_dir / filename
         response = session.get(archive_url)
